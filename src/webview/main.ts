@@ -1,4 +1,5 @@
 import {Match,names,weapons,defaultRoster,MAX_PLAYERS,Player} from './core/StateMachine';
+import {W,H} from './physics/Terrain';
 import {updateFinale} from './ui/Finale';
 import {Arena} from './ui/Arena';
 import {bot} from './controllers/AICtrl';
@@ -24,8 +25,12 @@ function feedback(t){netMessage=t;hud()}
 function nameOf(key:string){return key==='host'&&networkHost?nick||'Host':m.s.units.find(u=>u.owner===key)?.name??lobby.find(p=>p.key===key)?.name??'Player'}
 function strip(){const {cuts,...state}=m.s;return state}
 function sync(type:string){net.send({type,state:strip(),newCuts:m.s.cuts.slice(lastCuts)});lastCuts=m.s.cuts.length}
+// a cut from the network must look like one the game itself makes: on the map, radius -1 (wall) or 1..100
+const validCut=c=>Array.isArray(c)&&c.length===3&&c.every(Number.isFinite)&&c[0]>=0&&c[0]<=W&&c[1]>=0&&c[1]<=H&&(c[2]===-1||c[2]>0&&c[2]<=100);
 function apply(msg):boolean{let st=msg.state;if(!st||st.seed!==m.s.seed||!Array.isArray(st.units))return false;let cuts=m.s.cuts;
- for(const c of Array.isArray(msg.newCuts)?msg.newCuts:[])if(Array.isArray(c)&&c.length===3&&c.every(Number.isFinite)){m.t.cut(c[0],c[1],c[2]);cuts.push(c)}
+ // the host owns the roster: a guest cannot add/remove agents or change who controls them
+ if(networkHost){if(st.units.length!==m.s.units.length||!st.units.every(u=>u&&typeof u==='object'))return false;st.units.forEach((u,i)=>{const own=m.s.units[i];Object.assign(u,{id:i,owner:own.owner,bot:own.bot,name:own.name,side:own.side})})}
+ for(const c of Array.isArray(msg.newCuts)?msg.newCuts:[])if(validCut(c)){m.t.cut(c[0],c[1],c[2]);cuts.push(c)}
  m.s={...st,cuts};lastCuts=cuts.length;if(msg.type==='ACTION_FIRE')sound();if(msg.type==='TURN_END_SNAPSHOT'){save(true);hud()}return true}
 
 // Host only: roster changes wait for a moment when nobody else is simulating (host's own turn, or a turn hand-over).

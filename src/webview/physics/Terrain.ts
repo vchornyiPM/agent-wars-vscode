@@ -20,7 +20,7 @@ export class Terrain{
  this.ctx.putImageData(image,0,0)}
  solid(x:number,y:number){return x>=0&&x<W&&y>=0&&y<H&&this.mask[(y|0)*W+(x|0)]===1}
  cut(x:number,y:number,r:number){
- if(r<0){const left=Math.max(0,Math.floor(x)-5),top=Math.max(0,Math.floor(y)-50);for(let row=top;row<y;row++)this.mask.fill(1,row*W+left,row*W+left+10);const c=this.ctx,h=Math.floor(y)-top;c.fillStyle='#4a4e69';c.fillRect(left,top,10,h);c.fillStyle='#6f7396';for(let row=top;row<top+h;row+=6)c.fillRect(left+(row/6&1?0:5),row,5,5);c.fillStyle='#0f0e1c';c.fillRect(left,top,10,1);return 0}
+ if(r<0){const left=Math.max(0,Math.floor(x)-5),top=Math.max(0,Math.floor(y)-50);for(let row=top;row<Math.min(y,H);row++)this.mask.fill(1,row*W+left,row*W+left+10);const c=this.ctx,h=Math.floor(y)-top;c.fillStyle='#4a4e69';c.fillRect(left,top,10,h);c.fillStyle='#6f7396';for(let row=top;row<top+h;row+=6)c.fillRect(left+(row/6&1?0:5),row,5,5);c.fillStyle='#0f0e1c';c.fillRect(left,top,10,1);return 0}
  let n=0;for(let j=Math.max(0,Math.floor(y-r));j<=Math.min(H-1,y+r);j++)for(let i=Math.max(0,Math.floor(x-r));i<=Math.min(W-1,x+r);i++)if((i-x)**2+(j-y)**2<=r*r){n+=this.mask[j*W+i];this.mask[j*W+i]=0}
  let c=this.ctx;c.save();c.globalCompositeOperation='destination-out';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.globalCompositeOperation='source-atop';c.strokeStyle='#3d2621';c.lineWidth=10;c.globalAlpha=.6;c.stroke();c.globalAlpha=1;c.strokeStyle='#24161a';c.lineWidth=4;c.stroke();c.restore();return n}
 }
