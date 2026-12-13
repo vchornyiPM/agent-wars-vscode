@@ -2,6 +2,8 @@
 
 A turn-based artillery duel inside VS Code: destructible terrain, eight silly dev-themed weapons, and lava that starts rising after round 12.
 
+![Agent Wars gameplay](media/screenshot.png)
+
 Click **Codex vs Claude** in the status bar or open **Agent Wars** in the activity bar. Matches are 1 vs 1: against a bot, bot vs bot, or against a live opponent.
 
 ## Online play
@@ -45,3 +47,11 @@ npm run build
 npm test
 npx vsce package --no-dependencies
 ```
+
+## Disclaimer
+
+Agent Wars is an unofficial, fan-made parody. It is not affiliated with, endorsed by or sponsored by OpenAI or Anthropic. "Codex" and "Claude" are trademarks of their respective owners and are used here only to name the two teams. All artwork in the game is original.
+
+## License
+
+[MIT](LICENSE). Bundled third-party code: see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

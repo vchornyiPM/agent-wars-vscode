@@ -53,7 +53,7 @@ export class Arena{
  c.setTransform(dpi*scale,0,0,dpi*scale,dpi*(this.ox+sx),dpi*(this.oy+sy));c.textAlign='center';c.lineJoin='round';
  for(const a of s.units){if(!a.hp)continue;const x=a.x,y=a.y,col=a.side?P.orange:P.mint,[bob,sy]=this.pose[a.id]??[0,1];
   // agents are drawn at full resolution so the original icons stay crisp
-  if(a.side)drawSprite(c,'claude',x,y+19+bob,46,a.face<0,sy);else drawSprite(c,'codex',x,y+23+bob,48,false,sy);
+  if(a.side)drawSprite(c,'claude',x,y+19+bob,46,a.face<0,sy);else drawSprite(c,'codex',x,y+19+bob,46,false,sy);
   c.fillStyle=P.ink;c.fillRect(x-18,y-33,36,7);c.fillStyle=P.night;c.fillRect(x-17,y-32,34,5);c.fillStyle=a.hp>50?col:a.hp>25?P.gold:P.coral;c.fillRect(x-17,y-32,34*a.hp/100,5);c.fillStyle=P.ink;for(let i=1;i<4;i++)c.fillRect(x-17+i*8.5,y-32,1,5);
   const label=a===u&&a.bot&&s.botPlan?a.name+' · thinking…':a.name??names[a.side];c.font=(a===u?'bold 13px':'bold 11px')+' ui-monospace,Menlo,monospace';c.lineWidth=4;c.strokeStyle=P.ink;c.strokeText(label,x,y-38);c.fillStyle=a===u?P.cream:col;c.fillText(label,x,y-38)}
  for(const f of s.fx){if(!f.text)continue;const age=50-f.ttl,pop=age<6?1+(6-age)*.08:1;c.save();c.translate(f.x,f.y-age*.7);c.scale(pop,pop);c.font='900 18px ui-monospace,Menlo,monospace';c.lineWidth=5;c.strokeStyle=P.ink;c.strokeText(f.text,0,0);c.fillStyle=age%8<4?P.gold:P.coral;c.fillText(f.text,0,0);c.restore()}

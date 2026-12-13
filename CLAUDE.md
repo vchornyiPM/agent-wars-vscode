@@ -22,7 +22,7 @@ There is no test runner or per-test selection: `test/game.cjs` is a single asser
 
 Two bundles, built by `build.mjs`:
 
-- **Extension host** (`src/extension.ts`): creates a webview panel (`agentWars.match`) and a sidebar webview view (`agentWars.sidebarView`), both loading `src/webview/index.html` at runtime (it's read from disk, so `src/webview/index.html` must ship — note `.vscodeignore` excludes only `src/**/*.ts`). Placeholders `__SOURCE__`, `__NONCE__`, `__GAME__`, `__ICON__` are substituted; CSP allows only nonce scripts and `*.peerjs.com` connections. The host keeps the latest match state and persists it to `workspaceState` on flush. Only one webview "owns" the game at a time: a `focus` message from a view freezes all others and sends it `restore` with the saved state.
+- **Extension host** (`src/extension.ts`): creates a webview panel (`agentWars.match`) and a sidebar webview view (`agentWars.sidebarView`), both loading `src/webview/index.html` at runtime (it's read from disk, so `src/webview/index.html` must ship — note `.vscodeignore` excludes only `src/**/*.ts`). Placeholders `__SOURCE__`, `__NONCE__`, `__GAME__` are substituted; CSP allows only nonce scripts and `*.peerjs.com` connections. The host keeps the latest match state and persists it to `workspaceState` on flush. Only one webview "owns" the game at a time: a `focus` message from a view freezes all others and sends it `restore` with the saved state.
 - **Webview** (`src/webview/main.ts` → `out/game.js`): DOM wiring, input, fixed-step 60 Hz loop, HUD, save/restore via `acquireVsCodeApi().setState` plus `save` messages to the host.
 
 Webview modules:
@@ -32,7 +32,7 @@ Webview modules:
 - `controllers/AICtrl.ts` — `bot(m)` drives the active unit by calling `m.input`/mutating `m.s` (plan stored in `s.botPlan` etc.).
 - `controllers/NetCtrl.ts` — PeerJS wrapper, star topology: host peer id `agent-wars-v3-<CODE>`, guests send their nickname as connection metadata and are keyed by PeerJS id.
 - `ui/Sprites.ts` — `drawAmmo()` vector sprites for weapons/projectiles, used by both the hotbar icons and the arena.
-- `ui/Pixel.ts` — shared palette `P` and character-map pixel sprites (grave, crates, drone, turn arrow); the agents are the original art: Codex is `media/codex.png` (hidden `#icon` img, `__ICON__`), Claude Code the salmon critter. Agents are drawn in Arena's full-res pass. `portrait()` for DOM use.
+- `ui/Pixel.ts` — shared palette `P` and character-map pixel sprites (grave, crates, drone, turn arrow); the agents are built in code by `agent()`: Codex is an original blue-violet pixel cloud with a `>_` face, Claude Code the salmon critter. Don't ship third-party logos (Marketplace build). `portrait()` for DOM use.
 - `ui/Arena.ts` — renders the scene into a low-res buffer (`PX`=2 css px per pixel) and upscales without smoothing; names/HP bars/damage numbers are drawn afterwards at full resolution. Parallax backdrop, particles, screen shake, wind dust and lava animation are local visual state in `Arena` — never put them in `m.s`. Explosion bursts are detected from `s.fx` by a position key because `m.s` is replaced on every network sync., `ui/Finale.ts` (end-of-match overlay), `ui/SoundFX.ts`.
 
 ### Determinism invariant

@@ -105,7 +105,7 @@ function hud(){updateFinale(m,playing);let s=m.s,net_on=online(),offline=net_on&
  for(let id of ['left','right','jump','flip','up','down','charge','fuse'])el(id).disabled=!canPlay()||!['action','retreat'].includes(s.phase);el('wall').disabled=!canPlay()||s.phase!=='action'||s.built;el('charge').disabled||=s.phase!=='action'||[5,6].includes(s.weapon)
 }
 weapons.forEach((w,i)=>{let b=document.createElement('button'),key=document.createElement('span'),count=document.createElement('span');b.title=(i+1)+' · '+w;key.className='key';key.textContent=String(i+1);count.className='count';b.append(ammoIcon(i),key,count);b.onclick=()=>act('weapon',i);el('dock').append(b)});
-const duo=()=>el('duo').replaceChildren(portrait('codex',''),portrait('claude',''));duo();el('icon').addEventListener('load',duo);
+el('duo').append(portrait('codex',''),portrait('claude',''));
 el('play').onclick=()=>start('solo');el('watch').onclick=()=>start('watch');el('host').onclick=()=>connect(true);el('join').onclick=()=>connect(false);el('begin').onclick=begin;
 el('cancel').onclick=()=>{net.close();waiting=false;lobby=[];if(!online())room='';feedback('')};el('menu').onclick=()=>{net.close();waiting=false;playing=false;room='';lobby=[];netMessage='';save(true);hud()};el('again').onclick=()=>start(m.s.mode);
 el('nick').onchange=()=>{nick=cleanName(el('nick').value);el('nick').value=nick;save(true)};

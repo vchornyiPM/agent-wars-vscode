@@ -8,7 +8,7 @@ export function activate(context:vscode.ExtensionContext){
   const uri=(p:string)=>view.asWebviewUri(vscode.Uri.joinPath(root,p)).toString();
   view.options={enableScripts:true,localResourceRoots:[vscode.Uri.joinPath(root,'out'),vscode.Uri.joinPath(root,'media')]};
   const nonce=randomBytes(16).toString('hex');
-  view.html=readFileSync(vscode.Uri.joinPath(root,'src/webview/index.html').fsPath,'utf8').replaceAll('__SOURCE__',view.cspSource).replaceAll('__NONCE__',nonce).replace('__GAME__',uri('out/game.js')).replace('__ICON__',uri('media/codex.png'));
+  view.html=readFileSync(vscode.Uri.joinPath(root,'src/webview/index.html').fsPath,'utf8').replaceAll('__SOURCE__',view.cspSource).replaceAll('__NONCE__',nonce).replace('__GAME__',uri('out/game.js'));
   views.add(view);
   view.onDidReceiveMessage(m=>{
    if(m?.type==='focus'){for(const v of views)if(v!==view)v.postMessage({type:'freeze'});owner=view;view.postMessage({type:'restore',state:latest})}

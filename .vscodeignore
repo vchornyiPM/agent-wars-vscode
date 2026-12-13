@@ -6,3 +6,5 @@ tsconfig.json
 package-lock.json
 *.vsix
 CLAUDE.md
+media/screenshot.png
+.gitignore
