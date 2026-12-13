@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-__NONCE__'; style-src 'unsafe-inline'; img-src __SOURCE__ data:; connect-src https://*.peerjs.com wss://*.peerjs.com"><title>Agent Wars</title><style>
+:root{--ink:#0f0e1c;--night:#1c1a33;--plum:#3b2d5c;--violet:#5d4a8a;--lilac:#9a7fd1;--teal:#2a9d8f;--mint:#7ee0b0;--lime:#c7f464;--cream:#f4e9c9;--gold:#ffcf5c;--orange:#ff8c42;--coral:#ff5e5b;--crimson:#c23a5a;--mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+ --f:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink);--fp:0 -3px 0 0 var(--plum),0 3px 0 0 var(--plum),-3px 0 0 0 var(--plum),3px 0 0 0 var(--plum)}
+*{box-sizing:border-box}
+body{margin:0;color:var(--cream);background:radial-gradient(ellipse at 50% -20%,#2b2150 0,var(--ink) 65%) fixed var(--ink);font:14px/1.5 var(--mono)}
+main{max-width:1280px;margin:auto;padding:clamp(8px,2vw,24px)}
+header,.bar,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{justify-content:space-between;padding:0 3px 10px;margin-bottom:8px;border-bottom:3px solid var(--plum)}
+header b{font-size:12px;letter-spacing:.14em;color:var(--lilac)}
+h1{font:900 clamp(26px,4.6vw,54px)/1.05 var(--mono);text-transform:uppercase;letter-spacing:-.02em;margin:6px 0;color:var(--gold);text-shadow:3px 3px 0 var(--crimson),6px 6px 0 var(--plum)}
+p{margin:6px 0 12px}
+#lobby{background:var(--night);box-shadow:var(--fp);margin:12px 3px;padding:14px clamp(10px,2vw,20px)}
+#lobby>p{color:var(--lilac)}
+.actions{padding:5px 0}
+button,input,select{font:700 12px/1.2 var(--mono);color:var(--cream);border:0;border-radius:0;margin:3px;padding:9px 12px}
+button{cursor:pointer;text-transform:uppercase;letter-spacing:.05em;background:var(--violet);box-shadow:inset 0 -4px 0 rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.16),var(--f);transition:transform .05s,filter .12s}
+button:hover:not(:disabled){filter:brightness(1.18)}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 3px 0 rgba(0,0,0,.35),var(--f)}
+.primary{background:var(--gold);color:var(--ink)}
+button[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+button:disabled{opacity:.42;cursor:default;filter:saturate(.4)}
+input,select{background:var(--ink);box-shadow:inset 0 3px 0 rgba(0,0,0,.5),0 -3px 0 0 var(--violet),0 3px 0 0 var(--violet),-3px 0 0 0 var(--violet),3px 0 0 0 var(--violet)}
+select{cursor:pointer}input::placeholder{color:#7d7399}
+button:focus-visible,select:focus-visible,input:focus-visible,#arena:focus-visible{outline:3px solid var(--lime);outline-offset:5px}
+#code{width:110px;text-transform:uppercase;letter-spacing:.2em}#nick{width:150px}
+label{display:inline-flex;gap:8px;align-items:center;margin-top:6px;color:var(--lilac);font-size:12px}input[type=checkbox]{width:16px;height:16px;padding:0;accent-color:var(--gold)}
+.duo{display:inline-flex;gap:2px;margin:0 6px}.duo canvas{height:30px;width:auto;image-rendering:pixelated}
+#roster{font-weight:700;color:var(--mint)}
+.hud{justify-content:space-between;background:var(--night);box-shadow:var(--f);margin:12px 3px;padding:7px 12px;font:800 12px var(--mono);text-transform:uppercase;letter-spacing:.04em}
+#hp{color:var(--mint)}#time{color:var(--gold)}#wind{color:var(--lilac)}
+.field{position:relative;overflow:hidden;margin:3px;box-shadow:var(--f)}
+#arena{width:100%;height:clamp(210px,52vh,680px);display:block;background:var(--ink);touch-action:none;image-rendering:pixelated}
+#weaponName{margin:14px 3px 0;font:800 12px var(--mono);color:var(--gold);text-transform:uppercase;letter-spacing:.08em}
+.dock{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;padding:6px 3px}
+.dock button{position:relative;aspect-ratio:1;max-height:78px;width:100%;padding:0;display:grid;place-items:center;background:var(--night);box-shadow:inset 0 -4px 0 rgba(0,0,0,.4),var(--f)}
+.dock button[aria-pressed=true]{background:var(--plum);box-shadow:inset 0 0 0 3px var(--gold),inset 0 -6px 0 rgba(0,0,0,.3),var(--f)}
+.dock canvas.ammo{width:64%;height:64%;max-width:48px;max-height:48px;image-rendering:pixelated}
+.dock .key{position:absolute;left:5px;top:3px;font:800 10px var(--mono);color:var(--lilac)}
+.dock .count{position:absolute;right:5px;bottom:4px;font:800 11px var(--mono);color:var(--cream);text-shadow:1px 1px 0 var(--ink)}
+.controls button{flex:0 0 auto}#charge{flex:1 1 180px}
+meter{width:90px;height:14px}
+#status{min-height:2.6em;background:var(--night);box-shadow:var(--fp);margin:14px 3px;padding:8px 12px;color:var(--cream)}
+#status:empty{background:none;box-shadow:none}
+details{margin:12px 3px;color:var(--lilac)}summary{cursor:pointer;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--cream)}
+[hidden]{display:none!important}
+@media(max-width:450px){main{padding:6px}#arena{height:265px}.dock{grid-template-columns:repeat(4,1fr);gap:6px}header b{font-size:10px}button{padding:7px 9px}}
+
+#finale{position:absolute;inset:0;overflow:hidden;color:var(--cream);background:repeating-conic-gradient(rgba(15,14,28,.45) 0 25%,transparent 0 50%) 0 0/4px 4px,linear-gradient(180deg,rgba(28,26,51,.8),rgba(15,14,28,.94));container-type:inline-size}
+.cast{position:absolute;inset:0}.cast.reverse{transform:scaleX(-1)}.reverse .portrait{transform:scaleX(-1)}
+.actor{position:absolute;bottom:53%;width:clamp(42px,10%,100px);aspect-ratio:1;display:grid;place-items:center}
+.portrait{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}.actor.champion{left:24%;animation:shove 1.65s steps(12) both}.actor.rival{left:59%;animation:eject 1.65s steps(14) both}
+@keyframes shove{0%,16%{left:22%;transform:rotate(-8deg)}34%{left:50%;transform:rotate(12deg)}55%,100%{left:34%;transform:rotate(0)}}
+@keyframes eject{0%,32%{left:59%;transform:none}40%{left:66%;transform:translateY(-13%) rotate(18deg)}100%{left:130%;transform:translateY(-120%) rotate(290deg)}}
+.result{position:absolute;inset:50% 4% auto;text-align:center;animation:score-in .34s .7s steps(4) both}.result strong{display:block;font:900 clamp(22px,5.4cqw,56px)/1.1 var(--mono);text-transform:uppercase;color:var(--gold);text-shadow:3px 3px 0 var(--crimson),6px 6px 0 var(--plum)}.result p{margin:12px 0;color:var(--cream);font:700 clamp(12px,2.2cqw,19px)/1.5 var(--mono)}
+@keyframes score-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.draw .actor{animation:none}.draw .result{animation-delay:0s}
+@media(prefers-reduced-motion:reduce){.actor.champion,.result{animation:none}.actor.rival{animation:none;visibility:hidden}.draw .actor.rival{visibility:visible}button{transition:none}}
+</style><main><header><b>AGENT WARS / CODEX × CLAUDE CODE</b><button id="audio">Sound off</button></header><section id="lobby"><h1>War for the last commit</h1><p>Prod survived the deploy. Now survive your rival.</p><div class="actions"><input id="nick" maxlength="16" placeholder="Your nickname" aria-label="Nickname"><span class="duo" id="duo" aria-hidden="true"></span><img id="icon" src="__ICON__" alt="" hidden><select id="team" aria-label="Team"><option>Codex</option><option>Claude Code</option></select><select id="difficulty" aria-label="Difficulty"><option>Junior</option><option selected>Senior</option><option>Staff / 10x</option></select><button id="play" class="primary">Start duel</button><button id="watch">Bot vs bot</button></div><div class="actions"><button id="host">Create room</button><input id="code" maxlength="6" placeholder="Room code" aria-label="Room code"><button id="join">Join</button><button id="cancel" hidden>Cancel</button></div><div class="actions"><span id="roster" hidden></span><button id="begin" class="primary" hidden>Start match</button></div><label><input id="cap" type="checkbox" checked> 1 HP in sudden death</label></section><div class="bar hud"><span id="hp"></span><span id="time"></span><span id="wind"></span></div><div class="field"><canvas id="arena" tabindex="0" aria-label="Game arena"></canvas><section id="finale" hidden aria-live="polite"><div class="cast" aria-hidden="true"><div class="actor champion"></div><div class="actor rival"></div></div><div class="result"><strong></strong><p></p></div></section></div><div id="gameUI" hidden><div id="weaponName" aria-live="polite"></div><div class="dock" id="dock"></div><div class="actions controls"><button id="left">←</button><button id="right">→</button><button id="wall">Cover</button><button id="jump">Jump</button><button id="flip">Backflip</button><button id="up">Aim ↑</button><button id="down">↓</button><button id="charge" class="primary">Hold to fire</button><meter id="power" min="0" max="1"></meter><button id="fuse">Fuse</button><button id="center">Center</button></div></div><p role="status" id="status"></p><div class="actions"><button id="again" hidden>Rematch</button><button id="menu" hidden>Menu</button></div><details><summary>Controls</summary><p>A/D or ←/→ — move, W/S or ↑/↓ — aim. Enter — jump, Shift+Enter — backflip. 1–8 — weapon, Q — fuse, Space — hold to charge, release to fire. For teleport and airstrike, click the map. Rooms hold up to 8 players: everyone who joins gets their own agent with their nickname. Drag the arena and use the wheel to look around. C — back to your agent, Esc — hide the game.</p></details></main><script nonce="__NONCE__" src="__GAME__"></script></html>

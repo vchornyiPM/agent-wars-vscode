@@ -1,0 +1,52 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A VS Code extension ("Agent Wars: Codex vs Claude") — a turn-based artillery game (destructible terrain, lava rises after round 12) running in a webview. Solo vs bot and bot vs bot are 1v1; online rooms (PeerJS/WebRTC, 6-char code, up to `MAX_PLAYERS`=8) give every connected player their own nicknamed agent, split between the two sides. UI strings are in English.
+
+## Commands
+
+```sh
+npm ci
+npm run check     # tsc --noEmit (type check only; esbuild does the actual build)
+npm run build     # node build.mjs → out/extension.js (node/cjs) + out/game.js (browser/iife)
+npm test          # node test/game.cjs
+npx vsce package --no-dependencies   # produces agent-wars-<version>.vsix
+```
+
+There is no test runner or per-test selection: `test/game.cjs` is a single assert script. It bundles `Match` and `bot` from source with esbuild on the fly and stubs `document` (canvas context) so the game core runs in Node. To run only part of it, temporarily comment out blocks. The full bot-vs-bot matches (3 difficulty levels) are the slow part.
+
+## Architecture
+
+Two bundles, built by `build.mjs`:
+
+- **Extension host** (`src/extension.ts`): creates a webview panel (`agentWars.match`) and a sidebar webview view (`agentWars.sidebarView`), both loading `src/webview/index.html` at runtime (it's read from disk, so `src/webview/index.html` must ship — note `.vscodeignore` excludes only `src/**/*.ts`). Placeholders `__SOURCE__`, `__NONCE__`, `__GAME__`, `__ICON__` are substituted; CSP allows only nonce scripts and `*.peerjs.com` connections. The host keeps the latest match state and persists it to `workspaceState` on flush. Only one webview "owns" the game at a time: a `focus` message from a view freezes all others and sends it `restore` with the saved state.
+- **Webview** (`src/webview/main.ts` → `out/game.js`): DOM wiring, input, fixed-step 60 Hz loop, HUD, save/restore via `acquireVsCodeApi().setState` plus `save` messages to the host.
+
+Webview modules:
+- `core/StateMachine.ts` — `Match`: all game rules. Built from a roster of `Player {key,name,side,bot}`; each unit carries `name`, `owner` (`'host'`, a guest's PeerJS id, or `''` for a native bot) and `bot` (AI-controlled right now). Turns alternate sides and rotate within a side via `s.order`; `addPlayer()` spawns a late joiner. Unit `id` must equal its index in `s.units` (append-only). **All match state lives in the plain-JSON object `m.s`** (units, shots, ammo, phase, timer, wind, RNG state, terrain cuts…). `tick()` advances one frame; `input(op, v)` applies player actions; `next()` advances turns.
+- `core/PRNG.ts` — `random(s)` is a mulberry-style PRNG whose state is `s.rng` inside the match state.
+- `physics/Terrain.ts` — terrain is generated deterministically from `seed` (the pixel colouring pass, incl. the dark cave back wall where `mask` is 0, is visual only); destruction is recorded as `s.cuts` (`[x,y,r]`, negative r builds). `Match.load(s)` rebuilds terrain by regenerating from seed and replaying cuts.
+- `controllers/AICtrl.ts` — `bot(m)` drives the active unit by calling `m.input`/mutating `m.s` (plan stored in `s.botPlan` etc.).
+- `controllers/NetCtrl.ts` — PeerJS wrapper, star topology: host peer id `agent-wars-v2-<CODE>`, guests send their nickname as connection metadata and are keyed by PeerJS id.
+- `ui/Sprites.ts` — `drawAmmo()` vector sprites for weapons/projectiles, used by both the hotbar icons and the arena.
+- `ui/Pixel.ts` — shared palette `P` and character-map pixel sprites (grave, crates, drone, turn arrow); the agents are the original art: Codex is `media/codex.png` (hidden `#icon` img, `__ICON__`), Claude Code the salmon critter. Agents are drawn in Arena's full-res pass. `portrait()` for DOM use.
+- `ui/Arena.ts` — renders the scene into a low-res buffer (`PX`=2 css px per pixel) and upscales without smoothing; names/HP bars/damage numbers are drawn afterwards at full resolution. Parallax backdrop, particles, screen shake, wind dust and lava animation are local visual state in `Arena` — never put them in `m.s`. Explosion bursts are detected from `s.fx` by a position key because `m.s` is replaced on every network sync., `ui/Finale.ts` (end-of-match overlay), `ui/SoundFX.ts`.
+
+### Determinism invariant
+
+The game must stay fully deterministic and serializable: `structuredClone(m.s)` → `new Match(0).load(...)` → ticking both must produce identical `s` and terrain `mask` (the test asserts this for every weapon). Consequences:
+- Never use `Math.random()`, `Date`, or non-JSON values (class instances, functions, Maps) in game logic or in `m.s`; use `random(m.s)`.
+- Any terrain change must go through `Match.cut()` so it is recorded in `s.cuts`.
+
+### Online sync model
+
+Exactly one client simulates (`tick()`s) each turn — see `runsHere()` in `main.ts`: the active unit's owner, or the host when the unit is `bot` (native bot or a disconnected player). That client sends `UNIT_SYNC` (every 3 frames), `ACTION_FIRE`, and `TURN_END_SNAPSHOT` with the full state minus `cuts`, plus `newCuts` since its last send; receivers apply the cuts and replace `m.s`. Guests talk only to the host; the host accepts state messages only from the active unit's owner and relays them to the other guests.
+
+Roster changes (join, rejoin by same nickname, disconnect → `bot=true`) are queued in `pending` on the host and applied by `admit()` only when no guest is simulating: during the host's own/bot turn, or when relaying a `TURN_END_SNAPSHOT` (the modified state is then also sent back to the sender with empty `newCuts`). A disconnect of the *active* guest flips its unit to bot immediately, making the host the simulator. Other messages: `LOBBY` (pre-match player list), `MATCH_INIT` (full state, also sent to late joiners), `PRESENCE`, `FULL`.
+
+## Code style
+
+Source is written in a deliberately compact, dense style (one-line functions, short names, minimal whitespace). Match it when editing rather than reformatting files.
