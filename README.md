@@ -8,7 +8,7 @@ Click **Codex vs Claude** in the status bar or open **Agent Wars** in the activi
 
 Enter a nickname, create a room and share the 6-character code. A room holds up to 8 players; everyone who joins gets their own nicknamed agent, split evenly between Codex and Claude Code. The host starts the match once everyone is in. Players can also join mid-match: the new agent appears on the next turn.
 
-The host relays data between players, so the host's VS Code window has to stay open. PeerJS Cloud is used to set up the WebRTC connection; some corporate networks block it. The active player simulates the turn and sends movement and shots; at the end of the turn the field state is synced. If a player disconnects, a bot takes over their agent until they rejoin with the same nickname. After a disconnect the host can reopen the saved room.
+The host relays data between players, so the host's VS Code window has to stay open. PeerJS Cloud is used to set up the WebRTC connection; some corporate networks block it. The host runs the whole simulation; other players only send their key presses, which the host checks, so a modified client cannot change the match state. If a player disconnects, a bot takes over their agent until they rejoin with the same nickname. After a disconnect the host can reopen the saved room.
 
 ## Controls
 

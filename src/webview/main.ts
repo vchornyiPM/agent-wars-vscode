@@ -10,14 +10,16 @@ import {portrait} from './ui/Pixel';
 declare function acquireVsCodeApi():{getState():any,setState(s:any):void,postMessage(m:any):void};
 const api=acquireVsCodeApi(),el=(id:string)=>document.getElementById(id) as any;
 const STATE_MSGS=['UNIT_SYNC','ACTION_FIRE','TURN_END_SNAPSHOT'];
+// the only things a guest may send during a match: its own key presses, which the host checks and simulates
+const INPUT_OPS=['left','right','up','down','jump','wall','weapon','cancelCharge','fuse','charge','release','target','idle'];
 // me: owner key of this client's agent ('host' offline and for the room host, PeerJS id for a guest)
 let m=new Match(404),arena=new Arena(),playing=false,awake=false,muted=true,networkHost=false,room='',me='host',nick='',netMessage='',waiting=false,frames=0,lastCuts=0;
-let lobby:{key:string,name:string}[]=[],pending:{type:'join'|'drop',key:string,name?:string}[]=[],away=new Set<string>();
+let lobby:{key:string,name:string}[]=[],pending:{key:string,name:string}[]=[],away=new Set<string>();
 const cleanName=(v:any)=>String(v??'').replace(/[\u0000-\u001f\u007f-\u009f]/g,'').trim().slice(0,16);
 const online=()=>playing&&m.s.mode==='online';
-// Who simulates the current turn: the active agent's owner, or the host when the agent is bot-controlled.
-function runsHere(){if(m.s.mode!=='online')return true;if(!net.ready)return false;let u=m.unit;return networkHost?u.owner===me||u.bot:u.owner===me&&!u.bot}
-function canPlay(){return awake&&playing&&!m.unit.bot&&m.unit.owner===me&&runsHere()}
+// Online the host alone simulates every turn (host-authoritative); guests only send INPUT and render the host's state.
+function runsHere(){return m.s.mode!=='online'||networkHost&&net.ready}
+function canPlay(){return awake&&playing&&!m.unit.bot&&m.unit.owner===me&&(m.s.mode!=='online'||net.ready)}
 function snapshot(){return {v:2,playing,match:m.s,muted,networkHost,room,me,nick,cam:[arena.x,arena.y,arena.zoom,arena.manual]}}
 function save(flush=false){let state=snapshot();api.setState(state);api.postMessage({type:'save',state,flush})}
 function restore(v){if(v?.v!==2)return;playing=v.playing;m.load(v.match);muted=v.muted;networkHost=v.networkHost;room=v.room;me=v.me;nick=v.nick??'';el('nick').value=nick;[arena.x,arena.y,arena.zoom,arena.manual]=v.cam;m.s.held={};soundOn(!muted);if(online()&&!net.ready){netMessage='Match paused. Reconnect to room '+room;el('code').value=room}}
@@ -28,15 +30,12 @@ function sync(type:string){net.send({type,state:strip(),newCuts:m.s.cuts.slice(l
 // a cut from the network must look like one the game itself makes: on the map, radius -1 (wall) or 1..100
 const validCut=c=>Array.isArray(c)&&c.length===3&&c.every(Number.isFinite)&&c[0]>=0&&c[0]<=W&&c[1]>=0&&c[1]<=H&&(c[2]===-1||c[2]>0&&c[2]<=100);
 function apply(msg):boolean{let st=msg.state;if(!st||st.seed!==m.s.seed||!Array.isArray(st.units))return false;let cuts=m.s.cuts;
- // the host owns the roster: a guest cannot add/remove agents or change who controls them
- if(networkHost){if(st.units.length!==m.s.units.length||!st.units.every(u=>u&&typeof u==='object'))return false;st.units.forEach((u,i)=>{const own=m.s.units[i];Object.assign(u,{id:i,owner:own.owner,bot:own.bot,name:own.name,side:own.side})})}
  for(const c of Array.isArray(msg.newCuts)?msg.newCuts:[])if(validCut(c)){m.t.cut(c[0],c[1],c[2]);cuts.push(c)}
  m.s={...st,cuts};lastCuts=cuts.length;if(msg.type==='ACTION_FIRE')sound();if(msg.type==='TURN_END_SNAPSHOT'){save(true);hud()}return true}
 
-// Host only: roster changes wait for a moment when nobody else is simulating (host's own turn, or a turn hand-over).
+// Host only: joins/rejoins queued by onPeer, applied at the start of the next simulated frame.
 function admit(){if(!networkHost||!online()||m.s.phase==='end'||!pending.length)return false;
  for(const p of pending.splice(0)){
-  if(p.type==='drop'){for(const u of m.s.units)if(u.owner===p.key)u.bot=true;continue}
   if(!net.has(p.key))continue;
   const back=m.s.units.find(u=>u.owner&&u.owner!=='host'&&u.bot&&u.name===p.name);
   if(back){back.owner=p.key;back.bot=false;m.s.notice=p.name+' is back in the game!'}
@@ -53,25 +52,24 @@ function onPeer(kind:'join'|'leave',key:string,raw:string){
   // a returning player keeps their old nickname so admit() can hand their agent back
   const name=online()&&m.s.units.some(u=>u.owner&&u.owner!=='host'&&u.bot&&u.name===cleanName(raw))?cleanName(raw):uniqueName(raw);
   if(!online()){lobby.push({key,name});broadcastLobby();feedback(name+' joined the room. Players: '+(lobby.length+1)+'.');return}
-  pending.push({type:'join',key,name});net.sendTo(key,{type:'MATCH_INIT',room,state:m.s,note:'The match is already running. Your agent will appear on the next turn.'});feedback(name+' is joining the match…');return}
+  pending.push({key,name});net.sendTo(key,{type:'MATCH_INIT',room,state:m.s,note:'The match is already running. Your agent will appear on the next turn.'});feedback(name+' is joining the match…');return}
  away.delete(key);pending=pending.filter(p=>p.key!==key);
  if(!online()){const who=lobby.find(p=>p.key===key);lobby=lobby.filter(p=>p.key!==key);broadcastLobby();feedback((who?.name??'Player')+' left the room.');return}
- const u=m.unit;if(u.owner===key&&!u.bot){u.bot=true;m.s.botPlan=null}else if(m.s.units.some(a=>a.owner===key))pending.push({type:'drop',key});
+ for(const u of m.s.units)if(u.owner===key)u.bot=true;if(m.unit.owner===key){m.s.held={};m.s.charge=false;m.s.botPlan=null}
  feedback(nameOf(key)+' disconnected — a bot controls their agent.')}
 
 function receive(msg,from:string){if(!msg||typeof msg!=='object')return;
  if(networkHost){
   if(msg.type==='PRESENCE'){if(msg.paused)away.add(from);else away.delete(from);net.send({type:'PRESENCE',key:from,paused:!!msg.paused},from);hud();return}
-  if(STATE_MSGS.includes(msg.type)&&online()&&m.unit.owner===from&&!m.unit.bot){
-   const newCuts=Array.isArray(msg.newCuts)?msg.newCuts:[];if(!apply(msg))return;
-   const changed=msg.type==='TURN_END_SNAPSHOT'&&admit(),relay={type:msg.type,state:strip(),newCuts};
-   net.send(relay,from);if(changed){net.sendTo(from,{...relay,newCuts:[]});save(true);hud()}}
+  // a guest's state is never trusted: only key presses for the agent it controls, on its turn
+  if(msg.type==='INPUT'&&online()&&m.unit.owner===from&&!m.unit.bot&&INPUT_OPS.includes(msg.op)){const v=msg.v;
+   if(msg.op==='idle'){m.s.held={};m.s.charge=false}else play(msg.op,typeof v==='boolean'||Number.isInteger(v)||Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)?v:undefined)}
   return}
  if(msg.type==='PRESENCE'){if(msg.paused)away.add(msg.key);else away.delete(msg.key);hud();return}
  if(msg.type==='FULL'){net.close();waiting=false;feedback('Room is full (up to '+MAX_PLAYERS+' players).');return}
  if(msg.type==='LOBBY'&&!online()){room=msg.room;lobby=(Array.isArray(msg.players)?msg.players:[]).map(n=>({key:'',name:cleanName(n)}));feedback('Room '+room+' · waiting for the host to start the match.');return}
  if(msg.type==='MATCH_INIT'&&msg.state){m.load(msg.state);playing=true;waiting=false;room=msg.room;lobby=[];netMessage=String(msg.note??'').slice(0,200);arena.manual=false;lastCuts=m.s.cuts.length;save(true);hud();return}
- if(STATE_MSGS.includes(msg.type)&&online()&&!runsHere())apply(msg)}
+ if(STATE_MSGS.includes(msg.type)&&online())apply(msg)}
 const net=new Net(receive,t=>{waiting=false;feedback(t)},onPeer,MAX_PLAYERS-1);
 
 function connect(host:boolean){let code=String(el('code').value).trim().toUpperCase(),resume=online();nick=cleanName(el('nick').value);
@@ -87,7 +85,8 @@ function newMatch(mode:string,roster:Player[]){playing=true;m=new Match(crypto.g
 function start(mode:string){net.close();networkHost=false;room='';lobby=[];me='host';nick=cleanName(el('nick').value);newMatch(mode,defaultRoster(mode,el('team').selectedIndex,nick))}
 function begin(){if(!networkHost||online()||!lobby.length)return;const team=el('team').selectedIndex;
  newMatch('online',[{key:'host',name:nick||'Host'},...lobby].map((p,i)=>({key:p.key,name:p.name,side:(team+i)%2})));lobby=[];net.send({type:'MATCH_INIT',room,state:m.s});save(true)}
-function act(op,v?){if(!canPlay())return;const before=m.s.shots.length,phase=m.s.phase;m.input(op,v);if(online()&&(before!==m.s.shots.length||phase!==m.s.phase||op==='release'))sync('ACTION_FIRE');if(!awake)return;save();hud()}
+function play(op,v?){const before=m.s.shots.length,phase=m.s.phase;m.input(op,v);if(online()&&(before!==m.s.shots.length||phase!==m.s.phase||op==='release'||op==='target'))sync('ACTION_FIRE')}
+function act(op,v?){if(!canPlay())return;if(online()&&!networkHost){net.send({type:'INPUT',op,v});return}play(op,v);if(!awake)return;save();hud()}
 function hud(){updateFinale(m,playing);let s=m.s,net_on=online(),offline=net_on&&!net.ready,inRoom=!playing&&!!room&&net.ready;
  el('lobby').hidden=playing&&!offline;el('gameUI').hidden=!playing||s.phase==='end';el('menu').hidden=!playing;el('again').hidden=!playing||s.phase!=='end'||net_on;
  for(let id of ['play','watch','cap','nick'])el(id).disabled=waiting||offline||inRoom;for(let id of ['team','difficulty'])el(id).disabled=waiting||offline||inRoom&&!networkHost;
@@ -119,19 +118,21 @@ window.addEventListener('keyup',e=>{if(keys[e.code])act(keys[e.code],false);if(e
 let drag:any;arena.canvas.onpointerdown=e=>{arena.canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx:arena.x,cy:arena.y,moved:false}};
 arena.canvas.onpointermove=e=>{if(!drag)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;arena.manual=true;arena.x=drag.cx-dx/arena.sc;arena.y=drag.cy-dy/arena.sc}};
 arena.canvas.onpointerup=e=>{if(drag&&!drag.moved)act('target',arena.point(e.clientX,e.clientY));drag=null};arena.canvas.onwheel=e=>{e.preventDefault();arena.zoom=Math.max(1,Math.min(3,arena.zoom*Math.exp(-e.deltaY*.002)))};
-function freeze(){if(!awake)return;awake=false;m.s.held={};net.send({type:'PRESENCE',key:me,paused:true});save(true)}
+function freeze(){if(!awake)return;if(online()&&!networkHost&&m.unit.owner===me)net.send({type:'INPUT',op:'idle'});awake=false;m.s.held={};net.send({type:'PRESENCE',key:me,paused:true});save(true)}
 function wake(){if(!document.hidden)api.postMessage({type:'focus'})}
 document.addEventListener('visibilitychange',()=>document.hidden?freeze():wake());window.addEventListener('blur',freeze);window.addEventListener('focus',wake);window.addEventListener('pagehide',freeze);
 window.addEventListener('message',e=>{if(e.data.type==='freeze')freeze();if(e.data.type==='wake')wake();if(e.data.type==='restore'){if(!awake&&e.data.state)restore(e.data.state);awake=!document.hidden;net.send({type:'PRESENCE',key:me,paused:!awake});hud()}});
 restore(api.getState());hud();wake();
 let last=0,acc=0;
-function frame(now){let delta=Math.min(80,now-last);last=now;
- if(awake&&playing&&m.s.phase!=='end'&&runsHere()){acc+=delta;while(acc>=1000/60){acc-=1000/60;
-  if(networkHost&&admit()){sync('UNIT_SYNC');hud()}
+// Offline: only while this view is focused. Online host: always, so guests' turns and timers keep going when the host looks away.
+function simulate(delta){if(!(awake||online()&&networkHost)||!playing||m.s.phase==='end'||!runsHere())return;acc+=delta;while(acc>=1000/60){acc-=1000/60;
+  if(admit()){sync('UNIT_SYNC');hud()}
   let s=m.s,turn=s.turn,shots=s.shots.length,cut=s.cuts.length;
   if(m.unit.bot)bot(m);m.tick();frames++;if(s.shots.length>shots)sound();if(s.cuts.length>cut)sound(true);
-  if(networkHost&&turn!==s.turn)admit();
   if(s.mode==='online'&&(frames%3===0||turn!==s.turn||s.phase==='end'||shots<s.shots.length)){sync(turn!==s.turn||s.phase==='end'?'TURN_END_SNAPSHOT':shots<s.shots.length?'ACTION_FIRE':'UNIT_SYNC')}
-  if(frames%6===0||turn!==s.turn||s.phase==='end')hud();if(turn!==s.turn||s.phase==='end')save(true);if(s.phase==='end'||(s.mode==='online'&&turn!==s.turn&&!runsHere())){acc=0;break}}}
+  if(frames%6===0||turn!==s.turn||s.phase==='end')hud();if(turn!==s.turn||s.phase==='end')save(true);if(s.phase==='end'){acc=0;break}}}
+function frame(now){let delta=Math.min(80,now-last);last=now;simulate(delta);
  if(awake&&playing&&m.s.phase!=='end'){api.setState(snapshot());if(frames%6===0)api.postMessage({type:'save',state:snapshot()})}if(!document.hidden){arena.draw(m);if(online()&&!runsHere()&&frames++%6===0)hud()}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+// requestAnimationFrame stops in a hidden view; a hosting view keeps simulating on a timer
+setInterval(()=>{if(document.hidden&&online()&&networkHost){const now=performance.now();simulate(Math.min(250,now-last));last=now}},50);

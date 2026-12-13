@@ -1,7 +1,7 @@
 import Peer,{DataConnection} from 'peerjs';
 // Star topology: the host accepts up to `max` guests and relays between them; a guest only talks to the host.
 // Guests are keyed by their PeerJS id; the nickname travels in the connection metadata.
-const PREFIX='agent-wars-v2-';
+const PREFIX='agent-wars-v3-';
 export class Net{
  peer?:Peer;links=new Map<string,DataConnection>();host=false;code='';
  constructor(public receive:(v:any,from:string)=>void,public status:(t:string)=>void,public peers:(kind:'join'|'leave',key:string,name:string)=>void,public max=7){}
