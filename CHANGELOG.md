@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0
+- Match formats: Quick Commit (1 round) and Sprint (first to 2 wins) with a perk pick between rounds.
+- Six worlds with their own terrain and backdrop; eight random events.
+- New weapons: Production Fire, 429 · Rate Limit, Rogue Agent, Memory Leak.
+- New loot: rare, golden cache, shield and mystery crates; shields absorb damage.
+- Score table with awards and a list of recent matches.
+- Bots pick up crates and use the new weapons.
+- New smooth art style and UI.
+- Online protocol bumped (rooms from older versions cannot join).
+- Disclaimer: unofficial, non-commercial fan parody.
+
 ## 1.5.0
 - First Marketplace release.
 - Original pixel-art agents (no third-party logos), extension icon, MIT license.

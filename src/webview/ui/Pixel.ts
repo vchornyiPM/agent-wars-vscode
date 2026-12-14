@@ -9,24 +9,38 @@ const maps:Record<string,string[]>={
  arrow:['KKKKKKK','KGGGGGK','.KGGGK.','..KGK..','...K...']
 };
 const cache=new Map<string,HTMLCanvasElement>();
-// The agents. Codex: an original blue-violet pixel cloud with a ">_" prompt face; Claude Code: the salmon critter from 1.x.
-// Both are drawn at 2 world units per pixel cell so they read as pixel art even in the full-res pass.
-function agent(name:string){const c=document.createElement('canvas'),x=c.getContext('2d');
- if(name==='claude'){c.width=46;c.height=34;if(x){x.fillStyle='#efa077';x.fillRect(5,0,36,26);x.fillRect(0,12,46,9);for(const l of [8,16,27,35])x.fillRect(l,26,5,8);x.fillStyle='#291938';x.fillRect(13,7,3,7);x.fillRect(30,7,3,7)}return c}
- const gw=23,gh=18,blobs=[[6,9,4.6],[11.3,6.4,5.6],[16.6,8.6,4.6],[19,12.4,3.6],[4,12.4,3.6]],feet=[[7,16],[8,16],[14,16],[15,16]];
- const inside=(i:number,j:number)=>j>=0&&j<gh&&i>=0&&i<gw&&(blobs.some(([cx,cy,r])=>(i+.5-cx)**2+(j+.5-cy)**2<=r*r)||i>=4&&i<19&&j>=9&&j<16||feet.some(([a,b])=>a===i&&b===j));
- const face=new Set(['8,9','9,10','10,11','9,12','8,13','12,13','13,13','14,13','15,13']);
- c.width=gw*2;c.height=gh*2;if(!x)return c;
- for(let j=0;j<gh;j++)for(let i=0;i<gw;i++){let col='';
-  if(inside(i,j)){const t=(i+j*1.4)/(gw+gh*1.4);col=face.has(i+','+j)?'#ffffff':j<16&&!inside(i,j-1)?'#b9c6ff':!inside(i,j+1)||j>=16?'#3a2a8c':t<.45?'#5b7cff':t<.7?'#6a63f2':'#7a4fe0'}
-  else if([[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>inside(i+a,j+b)))col=P.ink;
-  if(col){x.fillStyle=col;x.fillRect(i*2,j*2,2,2)}}
- return c}
+// High resolution portraits are shared by the lobby, arena and finale.
+function agent(name:string){
+ const c=document.createElement('canvas');
+ c.width=184;c.height=144;
+ const x=c.getContext('2d')!,coral=name==='claude';
+ x.scale(4,4);
+ const paint=x.createLinearGradient(0,1,0,35);
+ paint.addColorStop(0,coral?'#ffbb8e':'#64baff');
+ paint.addColorStop(.64,coral?'#f68c64':'#5652ef');
+ paint.addColorStop(1,coral?'#db603e':'#4524ae');
+ // Preserve the original silhouettes at all display scales.
+ const mark=new Path2D(coral
+  ? 'M6 2H40V13H45V22H40V27H38V35H33V27H30V35H25V27H21V35H16V27H13V35H8V27H6V22H1V13H6Z'
+  : 'M13 34C-2 34 -3 15 7 11C10 -2 29 -2 34 8C40 8 45 14 44 20C48 28 41 34 34 34Z');
+ x.lineJoin='round';
+ x.strokeStyle='#141432';x.lineWidth=3;x.stroke(mark);
+ x.fillStyle=paint;x.fill(mark);
+ if(coral){
+  x.fillStyle='#31192b';
+  for(const i of [13,29])x.fillRect(i,9,4,9);
+  x.fillStyle='#ffdbb4';x.fillRect(6,2,34,1.5);
+ }else{
+  x.lineCap='round';x.strokeStyle='#fff';x.lineWidth=3.6;
+  x.stroke(new Path2D('M13 13L19 19 13 25M24 25H33'));
+ }
+ return c;
+}
 export function sprite(name:string):HTMLCanvasElement{let c=cache.get(name);if(c)return c;
  if(name==='codex'||name==='claude'){c=agent(name);cache.set(name,c);return c}const rows=maps[name];c=document.createElement('canvas');c.width=rows[0].length;c.height=rows.length;const x=c.getContext('2d');
  if(x)rows.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ink[ch]){x.fillStyle=ink[ch];x.fillRect(i,j,1,1)}}));cache.set(name,c);return c}
 // Draw centred on x with the bottom edge on y, `w` world units wide; `sy` stretches vertically (squash/stretch).
 export function drawSprite(c:CanvasRenderingContext2D,name:string,x:number,y:number,w:number,flip=false,sy=1){const img=sprite(name),h=w*img.height/img.width*sy,ww=w/(sy>1?sy*.92+.08:1);
- c.save();c.imageSmoothingEnabled=false;c.translate(x,y);if(flip)c.scale(-1,1);c.drawImage(img,-ww/2,-h,ww,h);c.restore()}
+ c.save();c.imageSmoothingEnabled=true;c.translate(x,y);if(flip)c.scale(-1,1);c.drawImage(img,-ww/2,-h,ww,h);c.restore()}
 // A standalone enlarged copy for DOM use (lobby, finale).
-export function portrait(name:string,className='portrait'){const src=sprite(name),c=document.createElement('canvas'),z=4;c.width=src.width*z;c.height=src.height*z;c.className=className;c.setAttribute('aria-hidden','true');const x=c.getContext('2d');if(x){x.imageSmoothingEnabled=false;x.drawImage(src,0,0,c.width,c.height)}return c}
+export function portrait(name:string,className='portrait'){const src=sprite(name),c=document.createElement('canvas'),z=1;c.width=src.width*z;c.height=src.height*z;c.className=className;c.setAttribute('aria-hidden','true');const x=c.getContext('2d');if(x){x.imageSmoothingEnabled=true;x.drawImage(src,0,0,c.width,c.height)}return c}

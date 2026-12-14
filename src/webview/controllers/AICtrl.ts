@@ -10,5 +10,32 @@ export function plan(m:Match){let s=m.s,u=m.unit,allies=s.units.filter(a=>a.hp&&
  let e=enemies[0]?.e??u;let sky=true;for(let y=0;y<e.y;y+=5)if(m.t.solid(e.x,y))sky=false;
  return {angle:45,power:.65,face:Math.sign(e.x-u.x)||1,w:sky&&s.ammo[u.side][5]?5:visible(e)&&Math.abs(e.x-u.x)<250?3:1,target:[e.x,e.y],miss:0}
 }
-export function bot(m:Match){let s=m.s;if(s.phase!=='action')return;if(!s.botPlan){s.botPlan=plan(m);s.botWalk=s.botPlan.w===1?90:0}let p=s.botPlan;m.unit.face=p.face;if(s.botWalk-->0){m.walk(m.unit,p.face);return}s.angle+=(p.angle-s.angle)*.12;if(--s.botTime>0)return;
+export function bot(m:Match){let s=m.s;if(s.phase!=='action')return;if(!s.botPlan){
+ const u=m.unit;
+ if(!s.route){
+  const crates=s.crates.filter(c=>Math.abs(c.x-u.x)<330&&c.y<s.lava-25&&(c.kind!=='hp'||u.hp<100));
+  const score=c=>Math.abs(c.x-u.x)-(c.kind==='hp'&&u.hp<60?160:c.kind==='gold'?100:0);
+  crates.sort((a,b)=>score(a)-score(b));
+  const goal=crates[0];
+  s.route={x:goal?.x??u.x+(u.x<800?64:-64),time:goal?165:32,loot:!!goal};
+ }
+ const r=s.route,dir=Math.sign(r.x-u.x);
+ if(r.time-->0&&(!r.loot||s.crates.some(c=>c.x===r.x))){
+  if(Math.abs(r.x-u.x)<8){if(r.loot)return}
+  else{
+   let y=u.y;
+   while(y<s.lava&&!m.t.solid(u.x+dir*12,y))y+=4;
+   if(y<s.lava-12&&y-u.y<85){
+    const x=u.x;m.walk(u,dir);
+    if(u.x===x)m.input('jump',false);
+    return;
+   }
+  }
+ }
+ s.botPlan=plan(m);
+ const options=[3,6].filter(w=>s.ammo[u.side][w]);
+ if(options.length&&random(s)<.35)s.botPlan.w=options[Math.floor(random(s)*options.length)];
+ if(!s.ammo[u.side][s.botPlan.w])s.botPlan.w=0;
+ s.botWalk=0;
+}let p=s.botPlan;m.unit.face=p.face;if(s.botWalk-->0){m.walk(m.unit,p.face);return}s.angle+=(p.angle-s.angle)*.12;if(--s.botTime>0)return;
  let error=[.14,.05,.01][s.level];s.angle=p.angle+(random(s)*2-1)*error*57;s.power=Math.min(1,Math.max(.1,p.power*(1+(random(s)*2-1)*error)));s.weapon=p.w;m.fire(p.target);s.botTime=35}
