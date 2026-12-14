@@ -68,7 +68,12 @@ npm run check
 npm run build
 npm test
 npx vsce package --no-dependencies
+npm run build:web   # static browser version in web/
 ```
+
+### Browser version
+
+`npm run build:web` builds `web/` (index.html, shim.js, game.js): a static page that runs the same game in any browser and can be hosted on any HTTPS server. `web-shell/shim.js` stands in for the VS Code API and keeps progress in `localStorage`. Online rooms work between the browser and VS Code versions. Every push to `main` deploys it to GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Disclaimer
 

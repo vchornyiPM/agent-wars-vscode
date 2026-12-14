@@ -8,3 +8,7 @@ package-lock.json
 CLAUDE.md
 media/screenshot.png
 .gitignore
+web/**
+web-shell/**
+build-web.mjs
+.github/**

@@ -14,6 +14,7 @@ npm run check     # tsc --noEmit (type check only; esbuild does the actual build
 npm run build     # node build.mjs → out/extension.js (node/cjs) + out/game.js (browser/iife)
 npm test          # node test/game.cjs
 npx vsce package --no-dependencies   # produces agent-wars-<version>.vsix
+npm run build:web # static browser build in web/ (build-web.mjs + web-shell/shim.js); deployed to GitHub Pages on push to main
 ```
 
 There is no test runner or per-test selection: `test/game.cjs` is a single assert script. It bundles `Match` and `bot` from source with esbuild on the fly and stubs `document` (canvas context) so the game core runs in Node. To run only part of it, temporarily comment out blocks. The full bot-vs-bot matches (3 difficulty levels) are the slow part.
